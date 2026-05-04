@@ -1,0 +1,649 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local LocalPlayer = Players.LocalPlayer
+
+local enabledCielo = false
+local autoHaki = false
+local UP_SPEED = 1e35
+local originalPos = nil
+local toggleState = false
+
+local function pressKey(key)
+    VirtualInputManager:SendKeyEvent(true, key, false, game)
+    task.wait(0.05)
+    VirtualInputManager:SendKeyEvent(false, key, false, game)
+end
+
+local function equipTool(toolType)
+    local character = LocalPlayer.Character
+    if not character then return end
+    for _, tool in pairs(LocalPlayer.Backpack:GetChildren()) do
+        if tool:IsA("Tool") and (tool.Name:find(toolType) or tool:FindFirstChild("Melee") or tool.ToolTip:find(toolType)) then
+            character.Humanoid:EquipTool(tool)
+            return tool
+        end
+    end
+end
+
+local function startKrazyAction()
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if root and not originalPos then
+        originalPos = root.CFrame
+        enabledCielo = true
+        task.spawn(function()
+            while toggleState or UserInputService:IsKeyDown(Enum.KeyCode.G) do
+                equipTool("Sword")
+                task.wait(0.15)
+                pressKey(Enum.KeyCode.Z)
+                task.wait(0.2)
+            end
+            enabledCielo = false
+            task.wait(0.1)
+            if root and originalPos then
+                root.Velocity = Vector3.new(0,0,0)
+                root.CFrame = originalPos
+                originalPos = nil
+            end
+        end)
+    end
+end
+
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+local MainFrame = Instance.new("Frame", ScreenGui)
+local UICorner = Instance.new("UICorner", MainFrame)
+local ImageButton = Instance.new("ImageButton", MainFrame)
+local DestroyBtn = Instance.new("TextButton", MainFrame)
+local DestroyCorner = Instance.new("UICorner", DestroyBtn)
+
+ScreenGui.Name = "KrazyRangeV2"
+
+MainFrame.Name = "MiniKrazy"
+MainFrame.Size = UDim2.new(0, 60, 0, 60)
+MainFrame.Position = UDim2.new(0.5, -30, 0.05, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.Active = true
+MainFrame.Draggable = true
+UICorner.CornerRadius = UDim.new(0, 12)
+
+ImageButton.Size = UDim2.new(0, 45, 0, 45)
+ImageButton.Position = UDim2.new(0.5, -22, 0.5, -22)
+ImageButton.Image = "rbxassetid://14640964801"
+ImageButton.BackgroundTransparency = 1
+
+DestroyBtn.Size = UDim2.new(0, 20, 0, 20)
+DestroyBtn.Position = UDim2.new(1, -18, 0, -2)
+DestroyBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+DestroyBtn.Text = "X"
+DestroyBtn.TextColor3 = Color3.new(1, 1, 1)
+DestroyBtn.Font = Enum.Font.GothamBold
+DestroyBtn.TextSize = 12
+DestroyCorner.CornerRadius = UDim.new(1, 0)
+
+DestroyBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+ImageButton.MouseButton1Click:Connect(function()
+    toggleState = not toggleState
+    if toggleState then
+        ImageButton.ImageColor3 = Color3.fromRGB(0, 255, 100)
+        startKrazyAction()
+    else
+        ImageButton.ImageColor3 = Color3.fromRGB(255, 255, 255)
+    end
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if not gameProcessed and input.KeyCode == Enum.KeyCode.G then
+        startKrazyAction()
+    end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+    if not enabledCielo then return end
+    local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if root then
+        root.CFrame = root.CFrame + Vector3.new(0, UP_SPEED * dt, 0)
+    end
+end)
+
+-- --- PANEL DE JUGADORES (KRAZY HUB) ---
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+ScreenGui.Name = "KrazyHubPlayerList"
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 250, 0, 350)
+MainFrame.Position = UDim2.new(0.8, 0, 0.3, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+Instance.new("UICorner", MainFrame)
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Text = "Krazy Hub"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Instance.new("UICorner", Title)
+
+task.spawn(function()
+    while task.wait() do
+        Title.TextColor3 = Color3.fromHSV(tick() % 5 / 5, 1, 1)
+    end
+end)
+
+-- BotÃ³n Cerrar (Destroy)
+local CloseBtn = Instance.new("TextButton", MainFrame)
+CloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CloseBtn.Position = UDim2.new(1, -35, 0, 2)
+CloseBtn.Text = "X"
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", CloseBtn)
+
+-- BotÃ³n Minimizar
+local MinBtn = Instance.new("TextButton", MainFrame)
+MinBtn.Size = UDim2.new(0, 30, 0, 30)
+MinBtn.Position = UDim2.new(1, -70, 0, 2)
+MinBtn.Text = "-"
+MinBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+MinBtn.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", MinBtn)
+
+local Scroll = Instance.new("ScrollingFrame", MainFrame)
+Scroll.Size = UDim2.new(1, -10, 1, -45)
+Scroll.Position = UDim2.new(0, 5, 0, 40)
+Scroll.BackgroundTransparency = 1
+Scroll.ScrollBarThickness = 2
+local UIList = Instance.new("UIListLayout", Scroll)
+UIList.Padding = UDim.new(0, 5)
+
+local function UpdateList()
+    if not ScreenGui or not ScreenGui.Parent then return end
+    for _, v in pairs(Scroll:GetChildren()) do
+        if v:IsA("Frame") then v:Destroy() end
+    end
+    for _, p in pairs(Players:GetPlayers()) do
+        local pFrame = Instance.new("Frame", Scroll)
+        pFrame.Size = UDim2.new(1, -5, 0, 60)
+        pFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+        Instance.new("UICorner", pFrame)
+
+        local pImg = Instance.new("ImageLabel", pFrame)
+        pImg.Size = UDim2.new(0, 50, 0, 50)
+        pImg.Position = UDim2.new(0, 5, 0, 5)
+        pImg.Image = "rbxthumb://type=AvatarHeadShot&id=" .. p.UserId .. "&w=150&h=150"
+        Instance.new("UICorner", pImg).CornerRadius = UDim.new(1, 0)
+
+        local pName = Instance.new("TextLabel", pFrame)
+        pName.Size = UDim2.new(1, -65, 0, 20)
+        pName.Position = UDim2.new(0, 60, 0, 8)
+        pName.Text = p.DisplayName
+        pName.TextColor3 = Color3.new(1, 1, 1)
+        pName.BackgroundTransparency = 1
+        pName.TextXAlignment = "Left"
+
+        local healthBG = Instance.new("Frame", pFrame)
+        healthBG.Size = UDim2.new(1, -75, 0, 8)
+        healthBG.Position = UDim2.new(0, 60, 0, 35)
+        healthBG.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+
+        local healthBar = Instance.new("Frame", healthBG)
+        healthBar.BorderSizePixel = 0
+        
+        pcall(function()
+            if p.Character and p.Character:FindFirstChild("Humanoid") then
+                local h = p.Character.Humanoid
+                local hp = math.clamp(h.Health / h.MaxHealth, 0, 1)
+                healthBar.Size = UDim2.new(hp, 0, 1, 0)
+                healthBar.BackgroundColor3 = hp > 0.5 and Color3.fromRGB(0, 255, 100) or (hp > 0.2 and Color3.fromRGB(255, 200, 0) or Color3.fromRGB(255, 50, 50))
+            else
+                healthBar.Size = UDim2.new(0, 0, 1, 0)
+            end
+        end)
+    end
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, UIList.AbsoluteContentSize.Y)
+end
+
+task.spawn(function()
+    while task.wait(1) do 
+        if ScreenGui and ScreenGui.Parent then
+            UpdateList() 
+        else
+            break
+        end
+    end
+end)
+
+MinBtn.MouseButton1Click:Connect(function()
+    Scroll.Visible = not Scroll.Visible
+    MainFrame.Size = Scroll.Visible and UDim2.new(0, 250, 0, 350) or UDim2.new(0, 250, 0, 35)
+    MinBtn.Text = Scroll.Visible and "-" or "+"
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    ScreenGui:Destroy()
+end)
+
+-- --- INTRO HORUS HUB ---
+local function RunIntro()
+    local ScreenGui = Instance.new("ScreenGui")
+    local Blackout = Instance.new("Frame")
+    local Title = Instance.new("TextLabel")
+    local Subtitle = Instance.new("TextLabel") 
+    
+    ScreenGui.Name = "HorusIntro"
+    ScreenGui.Parent = game:GetService("CoreGui")
+    ScreenGui.IgnoreGuiInset = true
+    
+    Blackout.Name = "Blackout"
+    Blackout.Size = UDim2.new(1, 0, 1, 0)
+    Blackout.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    Blackout.BorderSizePixel = 0
+    Blackout.Parent = ScreenGui
+    
+    Title.Name = "Title"
+    Title.Size = UDim2.new(1, 0, 0.5, 0)
+    Title.Position = UDim2.new(0, 0, 0.25, 0)
+    Title.BackgroundTransparency = 1
+    Title.Text = "HORUS | PRIVATE"
+    Title.TextColor3 = Color3.fromRGB(0, 255, 0)
+    Title.Font = Enum.Font.SpecialElite
+    Title.TextSize = 80
+    Title.TextStrokeTransparency = 0
+    Title.TextStrokeColor3 = Color3.fromRGB(0, 100, 0)
+    Title.ZIndex = 100
+    Title.Parent = Blackout
+
+    Subtitle.Name = "Subtitle"
+    Subtitle.Size = UDim2.new(1, 0, 0.1, 0)
+    Subtitle.Position = UDim2.new(0, 0, 0.6, 0)
+    Subtitle.BackgroundTransparency = 1
+    Subtitle.Text = "HORUS HUB ONLY FOR HAVE FUN"
+    Subtitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Subtitle.Font = Enum.Font.Code
+    Subtitle.TextSize = 20
+    Subtitle.Parent = Blackout
+
+    task.spawn(function()
+        local maxNumbers = 400
+        for i = 1, maxNumbers do
+            task.spawn(function()
+                while Blackout.Parent do
+                    local m = Instance.new("TextLabel")
+                    m.Text = tostring(math.random(0, 9))
+                    m.Position = UDim2.new(math.random(), 0, math.random(), 0)
+                    m.BackgroundTransparency = 1
+                    m.TextColor3 = Color3.fromRGB(0, math.random(150, 255), 0)
+                    m.Font = Enum.Font.Code
+                    m.TextSize = math.random(15, 25)
+                    m.TextTransparency = 1
+                    m.Parent = Blackout
+                    
+                    local duration = math.random(5, 15) / 10
+                    game:GetService("TweenService"):Create(m, TweenInfo.new(duration/2), {TextTransparency = 0}):Play()
+                    task.wait(duration)
+                    game:GetService("TweenService"):Create(m, TweenInfo.new(duration/2), {TextTransparency = 1}):Play()
+                    
+                    game:GetService("Debris"):AddItem(m, duration)
+                    task.wait(math.random(0.1, 0.5))
+                end
+            end)
+        end
+        
+        task.wait(5)
+        local fadeInfo = TweenInfo.new(1, Enum.EasingStyle.Linear)
+        game:GetService("TweenService"):Create(Blackout, fadeInfo, {BackgroundTransparency = 1}):Play()
+        game:GetService("TweenService"):Create(Title, fadeInfo, {TextTransparency = 1}):Play()
+        game:GetService("TweenService"):Create(Subtitle, fadeInfo, {TextTransparency = 1}):Play()
+        task.wait(1)
+        ScreenGui:Destroy()
+    end)
+end
+
+-- Ejecutar Intro y esperar
+RunIntro()
+task.wait(6)
+
+-- --- INICIO DEL HUB ORIGINAL ---
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- --- VARIABLES DE LÃ“GICA ---
+local enabledCielo = false
+local radioInfinito = false
+local respawnAbuse = false
+local autoHaki = false
+local GhostTPActive = false
+local GhostScanActive = false
+local UP_SPEED = 1e35
+local orbitSpeed = 500
+local angle = 0
+
+-- --- CONFIGURACIÃ“N UI ---
+local VELOCIDAD_RGB = 0.5
+local ANCHO_PANEL = 600
+local ALTO_PANEL = 400
+
+-- --- FUNCIONES DE UTILIDAD ---
+local function getRoot(char)
+    return char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("UpperTorso") or char.PrimaryPart
+end
+
+local function pressKey(key)
+    VirtualInputManager:SendKeyEvent(true, key, false, game)
+    task.wait(0.01)
+    VirtualInputManager:SendKeyEvent(false, key, false, game)
+end
+
+local function equipTool(toolType)
+    local character = Player.Character
+    if not character then return end
+    for _, tool in pairs(Player.Backpack:GetChildren()) do
+        if tool:IsA("Tool") and (tool.Name:find(toolType) or tool:FindFirstChild("Melee") or tool:FindFirstChild("Melee") or tool.ToolTip:find(toolType)) then
+            character.Humanoid:EquipTool(tool)
+            return tool
+        end
+    end
+end
+
+local function ghostScan()
+    local locations = {}
+    for _, v in pairs(game.Workspace:GetChildren()) do
+        if v:IsA("Model") or v:IsA("Part") then
+            table.insert(locations, v)
+        end
+    end
+    return locations
+end
+
+local function startGhostTP()
+    task.spawn(function()
+        while GhostTPActive do
+            local targets = ghostScan()
+            for _, target in pairs(targets) do
+                if not GhostTPActive then break end
+                
+                local pRoot = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+                if pRoot and (target:FindFirstChild("HumanoidRootPart") or target:IsA("Part")) then
+                    local targetPos = target:IsA("Part") and target.CFrame or target.PrimaryPart.CFrame
+                    local tween = TweenService:Create(pRoot, TweenInfo.new(2, Enum.EasingStyle.Linear), {CFrame = targetPos})
+                    tween:Play()
+                    tween.Completed:Wait()
+                end
+                task.wait(0.1)
+            end
+            task.wait()
+        end
+    end)
+end
+
+-- --- BUCLES DE FONDO ---
+task.spawn(function()
+    while task.wait(0.5) do
+        if autoHaki and Player.Character and not Player.Character:FindFirstChild("HasBuso") then
+            pressKey(Enum.KeyCode.J)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if radioInfinito then
+            pcall(function()
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v:IsA("Humanoid") and v.Parent and v.Parent ~= Player.Character then
+                        local root = v.Parent:FindFirstChild("HumanoidRootPart")
+                        if root then
+                            root.Size = Vector3.new(1000000000, 1000000000, 1000000000)
+                            root.CanCollide = false
+                            root.Transparency = 0.9
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait() do
+        if respawnAbuse then
+            local char = Player.Character
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if root then
+                angle = angle + math.rad(orbitSpeed)
+                root.CFrame = root.CFrame * CFrame.new(math.cos(angle) * 3, 0, math.sin(angle) * 3)
+                if autoHaki then pressKey(Enum.KeyCode.J) end
+                equipTool("Sword")
+                task.wait(0.1)
+                pressKey(Enum.KeyCode.Z)
+                task.wait(0.3)
+                equipTool("Melee")
+                task.wait(0.1)
+                pressKey(Enum.KeyCode.Z)
+                task.wait(0.3)
+                if char:FindFirstChild("Humanoid") then char.Humanoid.Health = 0 end
+                Player.CharacterAdded:Wait()
+                task.wait(0.5)
+            end
+        end
+    end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+    if enabledCielo then
+        local root = Player.Character and Player.Character:FindFirstChild("HumanoidRootPart")
+        if root then
+            root.CFrame = root.CFrame + Vector3.new(0, UP_SPEED * dt, 0)
+        end
+    end
+end)
+
+-- --- CREACIÃ“N DE INTERFAZ ---
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "KrazyHub_Syntax_Update"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+local FloatingButton = Instance.new("ImageButton")
+FloatingButton.Size = UDim2.new(0, 60, 0, 60)
+FloatingButton.Position = UDim2.new(0.1, 0, 0.5, 0)
+FloatingButton.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+FloatingButton.BorderSizePixel = 0
+FloatingButton.Parent = ScreenGui
+
+local BtnStroke = Instance.new("UIStroke", FloatingButton)
+BtnStroke.Thickness = 3
+Instance.new("UICorner", FloatingButton).CornerRadius = UDim.new(0, 6)
+
+local GemImage = Instance.new("ImageLabel")
+GemImage.Size = UDim2.new(1, 0, 1, 0)
+GemImage.BackgroundTransparency = 1
+GemImage.Image = "rbxassetid://126552595868060"
+GemImage.ScaleType = Enum.ScaleType.Stretch
+GemImage.Parent = FloatingButton
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, ANCHO_PANEL, 0, ALTO_PANEL)
+MainFrame.Position = UDim2.new(0.5, -ANCHO_PANEL/2, 0.5, -ALTO_PANEL/2)
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+MainFrame.ClipsDescendants = true
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+
+local MainStroke = Instance.new("UIStroke", MainFrame)
+MainStroke.Thickness = 2
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -20, 0, 50)
+Title.Position = UDim2.new(0, 20, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "ðŸŒŒ H O R U S  H U B ðŸŒŒ | â„ï¸ P R I V A T E S C R I P T â„ï¸"
+Title.TextSize = 16
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = MainFrame
+
+local TabHolder = Instance.new("Frame")
+TabHolder.Size = UDim2.new(0, 160, 1, -60)
+TabHolder.Position = UDim2.new(0, 10, 0, 50)
+TabHolder.BackgroundTransparency = 1
+TabHolder.Parent = MainFrame
+Instance.new("UIListLayout", TabHolder).Padding = UDim.new(0, 5)
+
+local ContentHolder = Instance.new("Frame")
+ContentHolder.Size = UDim2.new(1, -190, 1, -60)
+ContentHolder.Position = UDim2.new(0, 180, 0, 50)
+ContentHolder.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+ContentHolder.Parent = MainFrame
+Instance.new("UICorner", ContentHolder).CornerRadius = UDim.new(0, 8)
+
+local function CreateTab(tabName)
+    local TabButton = Instance.new("TextButton")
+    TabButton.Size = UDim2.new(1, 0, 0, 35)
+    TabButton.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    TabButton.Text = tabName
+    TabButton.TextColor3 = Color3.fromRGB(200, 200, 200)
+    TabButton.Font = Enum.Font.GothamBold
+    TabButton.TextSize = 11
+    TabButton.Parent = TabHolder
+    Instance.new("UICorner", TabButton).CornerRadius = UDim.new(0, 6)
+    
+    local Page = Instance.new("ScrollingFrame")
+    Page.Size = UDim2.new(1, -10, 1, -10)
+    Page.Position = UDim2.new(0, 5, 0, 5)
+    Page.BackgroundTransparency = 1
+    Page.Visible = false
+    Page.ScrollBarThickness = 2
+    Page.Parent = ContentHolder
+    Instance.new("UIListLayout", Page).Padding = UDim.new(0, 5)
+    
+    TabButton.MouseButton1Click:Connect(function()
+        for _, v in pairs(ContentHolder:GetChildren()) do
+            if v:IsA("ScrollingFrame") then v.Visible = false end
+        end
+        Page.Visible = true
+    end)
+
+    local TabObj = {}
+    function TabObj:CreateToggle(data)
+        local state = false
+        local btn = Instance.new("TextButton")
+        btn.Size = UDim2.new(1, -10, 0, 40)
+        btn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+        btn.Text = data.Name .. " : OFF"
+        btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+        btn.Font = Enum.Font.GothamSemibold
+        btn.Parent = Page
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+        btn.MouseButton1Click:Connect(function()
+            state = not state
+            btn.Text = data.Name .. (state and " : ON" or " : OFF")
+            btn.BackgroundColor3 = state and Color3.fromRGB(40, 120, 40) or Color3.fromRGB(35, 35, 35)
+            data.Callback(state)
+        end)
+    end
+    return TabObj, Page
+end
+
+-- --- PESTAÃ‘AS Y BOTONES ---
+local TabPrincipal, Page1 = CreateTab("PRINCIPAL")
+Page1.Visible = true 
+
+TabPrincipal:CreateToggle({Name = "HORUS Range", Callback = function(v) enabledCielo = v end})
+TabPrincipal:CreateToggle({Name = "AUTO Haki", Callback = function(v) autoHaki = v end})
+TabPrincipal:CreateToggle({Name = "Z SPAM", Callback = function(v) respawnAbuse = v end})
+TabPrincipal:CreateToggle({Name = "COLICIONES Infinito", Callback = function(v) radioInfinito = v end})
+
+local TabGhost, _ = CreateTab("HORUS INF 2")
+TabGhost:CreateToggle({
+    Name = "security kick TP", 
+    Callback = function(v) 
+        GhostTPActive = v 
+        if v then startGhostTP() end 
+    end
+})
+TabGhost:CreateToggle({Name = "INF RANGE", Callback = function(v) GhostScanActive = v end})
+
+-- --- NUEVA PESTAÃ‘A AGREGADA ---
+local TabMisc, _ = CreateTab("MISC")
+TabMisc:CreateToggle({
+    Name = "Anchor Character", 
+    Callback = function(v) 
+        if Player.Character then
+            local root = getRoot(Player.Character)
+            if root then
+                root.Anchored = v
+            end
+        end
+    end
+})
+
+-- --- EFECTOS Y DRAG ---
+RunService.Heartbeat:Connect(function()
+    local hue = (tick() * VELOCIDAD_RGB) % 1
+    local color = Color3.fromHSV(hue, 0.8, 1)
+    BtnStroke.Color = color
+    MainStroke.Color = color
+    Title.TextColor3 = color
+end)
+
+local isOpen = false
+FloatingButton.MouseButton1Click:Connect(function()
+    isOpen = not isOpen
+    if isOpen then
+        MainFrame.Visible = true
+        MainFrame.Size = UDim2.new(0, ANCHO_PANEL, 0, 0)
+        TweenService:Create(MainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Size = UDim2.new(0, ANCHO_PANEL, 0, ALTO_PANEL)}):Play()
+    else
+        local tw = TweenService:Create(MainFrame, TweenInfo.new(0.4, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {Size = UDim2.new(0, ANCHO_PANEL, 0, 0)})
+        tw:Play()
+        tw.Completed:Wait()
+        if not isOpen then MainFrame.Visible = false end
+    end
+end)
+
+local dragging, dragStart, startPos
+FloatingButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = FloatingButton.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        FloatingButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+FloatingButton.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+game:GetService("StarterGui"):SetCore("SendNotification", { 
+    Title = "Horus Hub";
+    Text = "https://discord.gg/RMsmvTWy8g";
+    Icon = "rbxthumb://type=Asset&id=126552595868060&w=150&h=150"})
